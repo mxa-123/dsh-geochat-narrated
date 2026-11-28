@@ -80,6 +80,36 @@ dsh plugin --profile web add /absolute/path/to/dsh-geochat-plugin-0.2.0-narrated
 - `narrationStatus.completed` 只表示脚本执行完，不证明数学正确或视觉合格；必须配合 inspect 与截图验收。
 - 同一时刻只允许一段讲解；重复启动会报错。
 
+## 配套示例：《彩虹是个圆》
+
+编排层方法论的可运行参照 —— 一条 134 秒 27 镜的知识短片，把「先定讲解句子，再把句子切成可执行绘制动作」这套方法用在纯 Canvas 上：
+
+**https://github.com/mxa-123/vibe-film-rainbow-example**
+
+对照关系：
+
+| 短片 | narration beat |
+|---|---|
+| 27 个镜头函数 | `say`（讲解句） |
+| 地面弧逐段亮起 | `draw`（GeoGebra 命令） |
+| 「看这里」高亮 | `focus` |
+| 换镜清空 | `clearFocus` |
+| 章间暗场 | `pause` |
+
+该仓库还带一份 `test/geo.test.js`，用三条独立路径（解析式 / 数值扫描 / 光路实测）互相校验彩虹角，31 项自检全部通过 —— 这也是编排层验收应有的标准：**画面看起来对不等于对**。
+
+## 已知不足与改进方向
+
+| 问题 | 现状 | 改进方向 |
+|---|---|---|
+| **运行时未实测** | 开发机是 Node 22 + Desktop profile，本 fork 要求 Node 24 + Web profile | 找一台合规环境跑一遍端到端（开画布 → 提交分镜 → 语音 + 字幕 + 作图同步 → 验收截图），把结果写进 CI |
+| **语音依赖系统** | Windows 上部分系统缺中文语音包，`speechAvailable=false` | 补一个 `speechAvailable=false` 时的降级验收用例；可选接入云 TTS |
+| **中断不可恢复** | 刷新 / 关 tab / Harness 重启即中断 | 用 `BroadcastChannel` 或 `localStorage` 存播放游标，刷新后从当前 beat 续播 |
+| **无回放** | 讲完就没了 | 记录每次 `draw` 的命令序列，存进现有 SQLite 三表，支持「重放这次讲解」 |
+| **缺少分镜质量校验** | schema 只校验结构 | 加静态检查：连续两个 `say` 之间必须有 `draw`；`focus` 的对象名必须在本会话出现过 |
+| **无数学正确性保证** | `completed` 不代表对 | 已有 `inspectGeoGebraObjects` 可做断言，但没接进 narration 流程；应提供「画完自动断言」入口 |
+| **单段讲解** | 同一时刻只允许一段 | 加队列，支持连续多段讲解排队播放 |
+
 ## 许可证
 
 - 本 fork 的编排层代码：Apache-2.0（与上游一致）。
